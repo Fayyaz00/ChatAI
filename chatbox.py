@@ -63,7 +63,21 @@ def load_chatbot(directory=Path('.')):
     """Load the trained artifacts and check dependencies before starting chat."""
     directory = Path(directory)
     artifact_names = ('words.pkl', 'classes.pkl', 'chatbotmodel.h5')
-    missing = [name for name in artifact_names if not (directory / name).is_file()]
+    artifact_directory = directory
+    pointer = directory / '.chatbot-model' / 'current.json'
+    if pointer.exists():
+        try:
+            with pointer.open(encoding='utf-8') as file:
+                generation = json.load(file)['generation']
+            if (not isinstance(generation, str) or not generation.startswith('generation-')
+                    or Path(generation).name != generation):
+                raise ValueError('Invalid model generation')
+            artifact_directory = pointer.parent / generation
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise StartupError(
+                "Cannot read the current model selection. Run 'python training.py' to regenerate it."
+            ) from exc
+    missing = [name for name in artifact_names if not (artifact_directory / name).is_file()]
     if missing:
         raise StartupError(
             f"Missing model files: {', '.join(missing)}. "
@@ -94,11 +108,11 @@ def load_chatbot(directory=Path('.')):
     try:
         with (directory / 'intents.json').open(encoding='utf-8') as file:
             intents = json.load(file)
-        with (directory / 'words.pkl').open('rb') as file:
+        with (artifact_directory / 'words.pkl').open('rb') as file:
             words = pickle.load(file)
-        with (directory / 'classes.pkl').open('rb') as file:
+        with (artifact_directory / 'classes.pkl').open('rb') as file:
             classes = pickle.load(file)
-        model = load_model(directory / 'chatbotmodel.h5')
+        model = load_model(artifact_directory / 'chatbotmodel.h5')
     except (OSError, ValueError, pickle.UnpicklingError, EOFError) as exc:
         raise StartupError(
             f"Could not load chatbot data: {exc}. Check intents.json and run "
