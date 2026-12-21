@@ -54,6 +54,10 @@ Give each intent a unique, non-empty `tag`. Add one or more example messages und
 
 Save the file, run `python training.py` again, then restart `python chatbox.py` to try the new intent. Predictions are not guaranteed, especially with a small set of examples.
 
+## Evaluation examples
+
+`evaluation.json` contains hand-labeled phrases for checking intent predictions, including out-of-scope messages. Each `expected` value is an intent tag; `null` means the desired behavior is the fallback response. These phrases are kept separate from the training patterns in `intents.json`. The evaluation set is small and is not a reliable estimate of real-world performance on its own. There is not yet an automated evaluation command.
+
 ## Tests
 
 Run the automated tests without trained model files or TensorFlow:
